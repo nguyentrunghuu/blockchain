@@ -1,33 +1,24 @@
-const { sequelize } = require('../config/database')
-const User = require('./User')
-const Document = require('./Document')
-const ShareAccess = require('./ShareAccess')
-const AuditLog = require('./AuditLog')
-const DocumentVersion = require('./DocumentVersion')
-const Approval = require('./Approval')
+// src/models/index.js
+const { sequelize } = require('../config/database');
+const { DataTypes } = require('sequelize');
 
-// Định nghĩa quan hệ
-Document.belongsTo(User, { foreignKey: 'owner', targetKey: 'username' })
-User.hasMany(Document, { foreignKey: 'owner', sourceKey: 'username' })
+const db = {};
+db.sequelize = sequelize;
 
-Document.hasMany(DocumentVersion, { foreignKey: 'document_id' })
-DocumentVersion.belongsTo(Document, { foreignKey: 'document_id' })
+// 1) Định nghĩa TẤT CẢ models trước
+db.User = require('./User')(sequelize, DataTypes);
+db.Document = require('./Document')(sequelize, DataTypes);
+// Nếu có thêm:
+// db.DocumentVersion = require('./DocumentVersion')(sequelize, DataTypes);
+// db.Share = require('./Share')(sequelize, DataTypes);
 
-Document.hasMany(Approval, { foreignKey: 'document_id' })
-Approval.belongsTo(Document, { foreignKey: 'document_id' })
+// 2) GÁN QUAN HỆ sau khi mọi model đã được tạo
+// Document belongsTo User (owner)
+db.Document.belongsTo(db.User, { as: 'owner', foreignKey: 'owner_id' });
+db.User.hasMany(db.Document, { as: 'documents', foreignKey: 'owner_id' });
 
-Approval.belongsTo(User, { foreignKey: 'actor_id', as: 'actor' })
-User.hasMany(Approval, { foreignKey: 'actor_id' })
+// Nếu có version/share, gán ở đây, ví dụ:
+// db.DocumentVersion.belongsTo(db.Document, { as: 'document', foreignKey: 'document_id' });
+// db.Document.hasMany(db.DocumentVersion, { as: 'versions', foreignKey: 'document_id' });
 
-Document.hasMany(ShareAccess, { foreignKey: 'documentId' })
-ShareAccess.belongsTo(Document, { foreignKey: 'documentId' })
-
-module.exports = {
-  sequelize,
-  User,
-  Document,
-  ShareAccess,
-  AuditLog,
-  DocumentVersion,
-  Approval
-}
+module.exports = db;
